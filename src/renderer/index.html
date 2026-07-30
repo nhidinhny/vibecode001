@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Github Report Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Credential Modal -->
+    <div id="credential-modal" class="modal-overlay" style="display:none;">
+      <div class="modal">
+        <button id="modal-close-btn" class="modal-close">&times;</button>
+        <h1>GitHub Credentials Setup</h1>
+        <p class="subtitle">Connect your GitHub repository to generate reports</p>
+
+        <div id="step1-form" class="setup-step">
+          <div class="form-group">
+            <label for="github-token">GitHub Personal Access Token</label>
+            <input type="password" id="github-token" placeholder="ghp_..." required>
+            <small>Grant only the repository and Projects permissions needed</small>
+          </div>
+
+          <div class="form-group">
+            <label for="repo-url">Repository URL</label>
+            <input type="text" id="repo-url" placeholder="https://github.com/owner/repo" required>
+          </div>
+
+          <button id="test-btn" class="btn btn-primary">Test Connection</button>
+          <div id="credential-status" class="status"></div>
+        </div>
+
+        <div id="step2-form" class="setup-step" style="display:none;">
+          <h2>Select GitHub Project</h2>
+          <p class="subtitle">Choose a GitHub Project to get status from</p>
+          <div class="form-group">
+            <label for="project-select">Project</label>
+            <select id="project-select" class="scrollable-list">
+              <option value="">Select a project...</option>
+            </select>
+          </div>
+          <button id="select-project-btn" class="btn btn-primary">Select Project</button>
+          <button id="back-btn" class="btn btn-secondary" style="margin-top: 8px;">Back</button>
+          <div id="project-status" class="status"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Guide Modal -->
+    <div id="guide-modal" class="modal-overlay" style="display:none;">
+      <div class="modal modal-wide">
+        <button id="guide-close-btn" class="modal-close">&times;</button>
+        <h1>User Guide</h1>
+        <p class="subtitle">How to set up and use Github Report Generator</p>
+
+        <div class="guide-step">
+          <h2>Step 1: Create a GitHub Personal Access Token</h2>
+          <ol>
+            <li>Go to <a href="https://github.com/settings/tokens" target="_blank">github.com/settings/tokens</a></li>
+            <li>Create a token that can access the repository you want to report on</li>
+            <li>Grant read access to issues and GitHub Projects</li>
+            <li>Avoid granting unrelated write or administration permissions</li>
+            <li>Copy the token and paste it into the app</li>
+          </ol>
+        </div>
+
+        <div class="guide-step">
+          <h2>Step 2: Enter Repository URL</h2>
+          <ol>
+            <li>Paste your repository URL (e.g. <code>https://github.com/owner/repo</code>)</li>
+            <li>Click <strong>Test Connection</strong> to verify</li>
+            <li>If successful, you will move to Step 3</li>
+          </ol>
+        </div>
+
+        <div class="guide-step">
+          <h2>Step 3: Select a GitHub Project</h2>
+          <ol>
+            <li>Choose a GitHub Project from the dropdown</li>
+            <li>Click <strong>Select Project</strong></li>
+            <li>The dashboard loads with tickets and their project status</li>
+          </ol>
+        </div>
+
+        <div class="guide-step">
+          <h2>Using the Dashboard</h2>
+          <ul>
+            <li><strong>Filters</strong> — filter tickets by status, assignee, or date range</li>
+            <li><strong>Tickets</strong> — click any row to open the issue on GitHub</li>
+            <li><strong>Report to Leaders</strong> — project overview with progress</li>
+            <li><strong>Report to PMO</strong> — daily standup report (Japanese)</li>
+            <li><strong>Export</strong> — copy or download reports as Text / HTML</li>
+          </ul>
+        </div>
+
+        <p class="guide-note">
+          💡 <strong>Tip:</strong> Your credentials are stored locally at <code>~/.github-report-generator/credentials.json</code>.
+          Click <strong>Edit Credentials</strong> anytime to update your token, repo URL, or project.
+        </p>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard-screen" class="screen active">
+      <header class="header">
+        <h1>Github Report Generator</h1>
+        <div class="header-actions">
+          <button id="refresh-btn" class="btn btn-small">Refresh Data</button>
+          <button id="edit-credentials-btn" class="btn btn-small">Edit Credentials</button>
+          <button id="help-btn" class="btn btn-small">Help</button>
+        </div>
+      </header>
+
+      <div class="container">
+        <aside class="sidebar">
+          <h3>Filters</h3>
+          <div class="filter-group">
+            <div class="filter-group-header">
+              <label>Status</label>
+              <button id="select-all-labels-btn" class="btn-link">Select All</button>
+            </div>
+            <div class="checkbox-group scrollable-list" id="label-checkbox-group">
+              <label><input type="checkbox" name="status" value="in-progress"> in-progress</label>
+              <label><input type="checkbox" name="status" value="review"> review</label>
+              <label><input type="checkbox" name="status" value="done"> done</label>
+              <label><input type="checkbox" name="status" value="blocked"> blocked</label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Assignee</label>
+            <select id="assignee-select" class="scrollable-list">
+              <option value="">All</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Date Range</label>
+            <input type="date" id="date-from" placeholder="From">
+            <input type="date" id="date-to" placeholder="To">
+          </div>
+
+          <div class="filter-buttons">
+            <button id="apply-filter-btn" class="btn btn-primary">Apply Filters</button>
+            <button id="reset-filter-btn" class="btn btn-secondary">Reset</button>
+          </div>
+        </aside>
+
+        <main class="content">
+          <!-- Top: Tickets -->
+          <div class="content-top">
+            <div class="content-top-header">
+              <h3>Tickets</h3>
+              <span id="tickets-count" class="tickets-count-badge">0 tickets</span>
+            </div>
+            <div class="tickets-scroll">
+              <table class="tickets-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Labels</th>
+                    <th>Assignee</th>
+                    <th>Target Date</th>
+                    <th>Progress</th>
+                    <th>Parent Issue</th>
+                  </tr>
+                </thead>
+                <tbody id="tickets-tbody">
+                  <tr><td colspan="8" class="empty-state"><div class="empty-state-text">No tickets loaded.</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Bottom: Reports side by side -->
+          <div class="content-bottom">
+            <div class="report-panel">
+              <div class="report-panel-header">
+                <h3>Report to Leaders</h3>
+                <div class="report-panel-actions">
+                  <button id="generate-leader-btn" class="btn btn-generate">Generate</button>
+                  <button id="export-leader-text" class="btn btn-tiny">Text</button>
+                  <button id="export-leader-html" class="btn btn-tiny">HTML</button>
+                  <button id="copy-leader" class="btn btn-tiny">Copy</button>
+                </div>
+              </div>
+              <pre id="leader-report" class="report-output">Click "Generate" to create Report to Leaders.</pre>
+            </div>
+
+            <div class="report-panel">
+              <div class="report-panel-header">
+                <h3>Report to PMO</h3>
+                <div class="report-panel-actions">
+                  <button id="generate-pmo-btn" class="btn btn-generate">Generate</button>
+                  <button id="export-pmo-text" class="btn btn-tiny">Text</button>
+                  <button id="export-pmo-html" class="btn btn-tiny">HTML</button>
+                  <button id="copy-pmo" class="btn btn-tiny">Copy</button>
+                </div>
+              </div>
+              <pre id="pmo-report" class="report-output">Click "Generate" to create Report to PMO.</pre>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

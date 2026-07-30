@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+build/
+coverage/
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+config/*.json
+data/
+credentials.json
+.github-report-generator/
+
+# Logs and package artifacts
+*.log
+*.tgz
+*.tar.gz
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
