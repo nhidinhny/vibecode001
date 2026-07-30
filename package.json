@@ -1,0 +1,55 @@
+{
+  "name": "github-report-generator",
+  "version": "0.1.0",
+  "description": "GitHub ticket information aggregator with GUI credentials config",
+  "main": "src/main.js",
+  "homepage": "./",
+  "scripts": {
+    "dev": "node src/dev-server.js",
+    "dev:electron": "electron .",
+    "build": "bash scripts/build-electron.sh",
+    "test": "node test-logic.js",
+    "package": "bash scripts/package.sh"
+  },
+  "keywords": [
+    "github",
+    "tickets",
+    "report",
+    "api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.2.1",
+    "octokit": "^3.1.0"
+  },
+  "devDependencies": {
+    "electron": "^43.2.0",
+    "electron-builder": "^22.14.13"
+  },
+  "build": {
+    "appId": "com.githubreportgenerator.app",
+    "productName": "Github Report Generator",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!src/**/*.test.js"
+    ],
+    "extraResources": [],
+    "extraFiles": [],
+    "asarUnpack": [],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": "dir"
+    },
+    "linux": {
+      "target": "dir"
+    },
+    "win": {
+      "target": "dir"
+    }
+  }
+}
